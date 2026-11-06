@@ -9,11 +9,11 @@ import 'package:intl/intl.dart';
 import 'package:dadu_admin_panel/services/api_service.dart';
 
 class ImageUploadService {
-  final String _accessKey = dotenv.env['R2_ACCESS_KEY']!;
-  final String _secretKey = dotenv.env['R2_SECRET_KEY']!;
-  final String _bucketName = dotenv.env['R2_BUCKET_NAME']!;
-  final String _accountId = dotenv.env['R2_ACCOUNT_ID']!;
-  final String _publicBaseUrl = dotenv.env['R2_PUBLIC_BASE_URL']!;
+  final String _accessKey = dotenv.env['R2_ACCESS_KEY'] ?? '';
+  final String _secretKey = dotenv.env['R2_SECRET_KEY'] ?? '';
+  final String _bucketName = dotenv.env['R2_BUCKET_NAME'] ?? 'dadu';
+  final String _accountId = dotenv.env['R2_ACCOUNT_ID'] ?? '';
+  final String _publicBaseUrl = dotenv.env['R2_PUBLIC_BASE_URL'] ?? 'https://pub-6469d0a14b2b42a48390be0738ebb3b3.r2.dev';
 
   /// Upload two compressed versions
   Future<Map<String, String>> uploadCompressedImages(File originalImage) async {
@@ -74,9 +74,32 @@ class ImageUploadService {
 
   /// Delete image
   Future<void> deleteImage(String imageUrl) async {
-    final uri = Uri.parse(imageUrl);
-    final objectKey = uri.pathSegments.last;
-    await _deleteFromR2(objectKey);
+    final trimmed = imageUrl.trim();
+    if (trimmed.isEmpty) return;
+
+    // 1. Try deleting via Cloudflare Worker backend API endpoint
+    try {
+      final response = await ApiService().delete(
+        '/images',
+        body: {'imageUrl': trimmed},
+      );
+      if (response != null && response['success'] == true) {
+        return;
+      }
+    } catch (_) {
+      // Backend route error, continue to fallback
+    }
+
+    // 2. Fallback to direct S3 R2 DELETE
+    try {
+      final uri = Uri.parse(trimmed);
+      if (uri.pathSegments.isEmpty) return;
+      final objectKey = uri.pathSegments.where((s) => s.isNotEmpty).join('/');
+      if (objectKey.isEmpty) return;
+      await _deleteFromR2(objectKey);
+    } catch (_) {
+      // Direct R2 delete error
+    }
   }
 
   /// Compress image with configurable resolution and quality
@@ -86,17 +109,25 @@ class ImageUploadService {
     int minWidth = 1200,
     int minHeight = 1200,
   }) async {
-    final result = await FlutterImageCompress.compressWithFile(
-      file.absolute.path,
-      quality: quality,
-      minWidth: minWidth,
-      minHeight: minHeight,
-    );
-    return result ?? await file.readAsBytes();
+    try {
+      final result = await FlutterImageCompress.compressWithFile(
+        file.absolute.path,
+        quality: quality,
+        minWidth: minWidth,
+        minHeight: minHeight,
+      );
+      return result ?? await file.readAsBytes();
+    } catch (_) {
+      return await file.readAsBytes();
+    }
   }
 
   /// Upload to Cloudflare R2
   Future<String> _uploadToR2(Uint8List bytes, String fileName) async {
+    if (_accountId.isEmpty || _bucketName.isEmpty || _accessKey.isEmpty || _secretKey.isEmpty) {
+      throw Exception("R2 credentials not configured. Please check your .env file.");
+    }
+
     final endpoint =
         'https://$_accountId.r2.cloudflarestorage.com/$_bucketName/${Uri.encodeComponent(fileName)}';
 
@@ -159,6 +190,10 @@ class ImageUploadService {
 
   /// Delete from Cloudflare R2
   Future<void> _deleteFromR2(String objectKey) async {
+    if (_accountId.isEmpty || _bucketName.isEmpty || _accessKey.isEmpty || _secretKey.isEmpty) {
+      return;
+    }
+
     final endpoint =
         'https://$_accountId.r2.cloudflarestorage.com/$_bucketName/${Uri.encodeComponent(objectKey)}';
 

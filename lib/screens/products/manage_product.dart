@@ -28,6 +28,13 @@ class _ManageProductPageState extends State<ManageProductPage> {
 
   String _activeBrandFilter = 'All';
   String _activeCategoryFilter = 'All';
+  String _activeStockFilter = 'All';
+
+  final List<String> filterStocks = [
+    'All',
+    'Available',
+    'Not Available',
+  ];
 
   final List<String> filterBrands = [
     'All',
@@ -170,17 +177,31 @@ class _ManageProductPageState extends State<ManageProductPage> {
     _loadProducts();
   }
 
+  void _onStockFilterSelected(String stock) {
+    setState(() {
+      _activeStockFilter = stock;
+    });
+    _loadProducts();
+  }
+
   /// Returns the brand string to pass to the API, or null if 'All'.
   String? get _apiBrandFilter => _activeBrandFilter == 'All' ? null : _activeBrandFilter;
 
   /// Returns the category string to pass to the API, or null if 'All'.
   String? get _apiCategoryFilter => _activeCategoryFilter == 'All' ? null : _activeCategoryFilter;
 
+  /// Returns the stock filter string to pass to the API, or 'all'.
+  String get _apiStockFilter {
+    if (_activeStockFilter == 'Available') return 'available';
+    if (_activeStockFilter == 'Not Available') return 'unavailable';
+    return 'all';
+  }
+
   void _applyFilters() {
     final query = _searchController.text.trim();
     List<Map<String, dynamic>> resultList = List.from(products);
 
-    // Only apply fuzzy search client-side; brand/category are handled server-side
+    // Only apply fuzzy search client-side; brand/category/stock are handled server-side
     if (query.isNotEmpty) {
       final fuzzy = Fuzzy<Map<String, dynamic>>(
         products,
@@ -223,6 +244,7 @@ class _ManageProductPageState extends State<ManageProductPage> {
         page: _currentPage,
         brand: _apiBrandFilter,
         category: _apiCategoryFilter,
+        stock: _apiStockFilter,
       );
       setState(() {
         products = loadedProducts;
@@ -249,6 +271,7 @@ class _ManageProductPageState extends State<ManageProductPage> {
         page: nextPage,
         brand: _apiBrandFilter,
         category: _apiCategoryFilter,
+        stock: _apiStockFilter,
       );
 
       setState(() {
@@ -1109,6 +1132,62 @@ class _ManageProductPageState extends State<ManageProductPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Stock Status Filter Bar
+        Padding(
+          padding: const EdgeInsets.only(left: 16.0, top: 4.0, bottom: 4.0),
+          child: Text(
+            "Stock Status",
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Colors.grey[700],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 38,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            itemCount: filterStocks.length,
+            itemBuilder: (context, index) {
+              final stock = filterStocks[index];
+              final isSelected = _activeStockFilter == stock;
+              Color activeColor = Colors.blue[800]!;
+              if (stock == 'Available') activeColor = Colors.green[700]!;
+              if (stock == 'Not Available') activeColor = Colors.red[700]!;
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FilterChip(
+                  label: Text(stock),
+                  selected: isSelected,
+                  onSelected: (selected) {
+                    _onStockFilterSelected(stock);
+                  },
+                  selectedColor: activeColor,
+                  backgroundColor: Colors.grey[200],
+                  labelStyle: TextStyle(
+                    color: isSelected ? Colors.white : Colors.black87,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                    fontSize: 12,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  showCheckmark: false,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: isSelected ? activeColor : Colors.transparent,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 6),
+
         // Brand Filter Bar
         Padding(
           padding: const EdgeInsets.only(left: 16.0, top: 4.0, bottom: 4.0),

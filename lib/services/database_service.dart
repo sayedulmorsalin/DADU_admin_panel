@@ -20,7 +20,7 @@ class DatabaseService {
     int limit = 20,
     String? brand,
     String? category,
-    String? stock,
+    String? stock = 'all',
     String? search,
   }) async {
     try {
@@ -93,7 +93,7 @@ class DatabaseService {
             "deliveryFee": map['deliveryFee']?.toString() ?? '0',
             "freeCoin": int.tryParse(map['freeCoin']?.toString() ?? '0') ?? 0,
             "size": map['size']?.toString() ?? '',
-            "stock": (map['stock'] == 1 || map['stock'] == '1' || map['stock'] == 'Available') ? 'Available' : 'Not Available',
+            "stock": (map['stock'] == 0 || map['stock'] == '0' || map['stock'] == false || map['stock'] == 'Not Available') ? 'Not Available' : 'Available',
             "developerCommission": map['developerCommission']?.toString() ?? '0',
             "clicked": map['clicked'] ?? 0,
             "image5": normalizeUrl(map['imageThree']?.toString() ?? map['image5']?.toString() ?? ''),

@@ -101,7 +101,7 @@ class ApiService {
       case 'POST': return await http.post(url, headers: headers, body: finalBody);
       case 'PUT': return await http.put(url, headers: headers, body: finalBody);
       case 'PATCH': return await http.patch(url, headers: headers, body: finalBody);
-      case 'DELETE': return await http.delete(url, headers: headers);
+      case 'DELETE': return await http.delete(url, headers: headers, body: finalBody);
       default: throw ApiException('Method $method not supported.');
     }
   }
@@ -166,8 +166,8 @@ class ApiService {
   Future<dynamic> patch(String path, {Map<String, String>? headers, Object? body, bool requireAuth = true}) =>
       request(path: path, method: 'PATCH', headers: headers, body: body, requireAuth: requireAuth);
 
-  Future<dynamic> delete(String path, {Map<String, String>? headers, bool requireAuth = true}) =>
-      request(path: path, method: 'DELETE', headers: headers, requireAuth: requireAuth);
+  Future<dynamic> delete(String path, {Map<String, String>? headers, Object? body, bool requireAuth = true}) =>
+      request(path: path, method: 'DELETE', headers: headers, body: body, requireAuth: requireAuth);
 
   // --- Messaging Methods ---
 

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class ProductCard extends StatelessWidget {
@@ -45,6 +45,7 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isAvailable = product['stock'] == 'Available' || product['stock'] == 1 || product['stock'] == '1';
 
     return Card(
       elevation: 3,
@@ -55,13 +56,37 @@ class ProductCard extends StatelessWidget {
         child: Row(
           children: [
 
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 120,
-                height: 120,
-                child: _buildImage(product['image20'] ?? product['image5'] ?? ''),
-              ),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 120,
+                    height: 120,
+                    child: _buildImage(product['image20'] ?? product['image5'] ?? ''),
+                  ),
+                ),
+                if (!isAvailable)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.red.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        "Not Available",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
 
 
@@ -85,14 +110,39 @@ class ProductCard extends StatelessWidget {
 
                   const SizedBox(height: 6),
 
-                  Text(
-                    '৳${product['price'] ?? '0'}',
-                    style: const TextStyle(
-                      color: Colors.green,
-                      fontSize: 14,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Text(
+                        '৳${product['price'] ?? '0'}',
+                        style: const TextStyle(
+                          color: Colors.green,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isAvailable ? Colors.green.shade50 : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(
+                            color: isAvailable ? Colors.green.shade300 : Colors.red.shade300,
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          isAvailable ? 'Available' : 'Not Available',
+                          style: TextStyle(
+                            color: isAvailable ? Colors.green.shade800 : Colors.red.shade800,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
 
                   const SizedBox(height: 6),
